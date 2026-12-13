@@ -9,4 +9,4 @@ Editor de carnets de broma para regalar, en tamaño tarjeta (85,6 × 54 mm).
 
 Todo está en `index.html` (sin dependencias ni build). Para publicarlo: activa GitHub Pages en la rama `main`.
 
-Todos los carnets llevan la marca «Parodia · sin valor legal»: no son documentos oficiales.
+Cada carnet tiene delantera y trasera. La trasera indica que es una broma sin valor legal.

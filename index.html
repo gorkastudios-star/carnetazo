@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carnetazo</title>
-<meta name="claude:search" content="Editor de carnets de broma en formato tarjeta horizontal tamaño DNI, para regalar. Eliges una plantilla con humor (inspector, licencia de siesta, cuñado certificado, agente secreto de croquetas, pase VIP), subes una foto, cambias los textos, el estilo y el sello, y descargas el carnet en PNG para imprimir. Parecido a un Canva pequeño para carnets falsos de parodia.">
+<meta name="claude:search" content="Editor de carnets de broma en formato tarjeta horizontal tamaño DNI, para regalar. Eliges una plantilla con humor (inspector, licencia de siesta, cuñado certificado, agente secreto de croquetas, pase VIP), subes una foto, cambias los textos, el estilo y el sello, y descargas la delantera y la trasera en PNG para imprimir. Parecido a un Canva pequeño para carnets falsos de parodia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&family=Bebas+Neue&family=Caveat:wght@600&family=Cinzel:wght@600;800&family=Special+Elite&display=swap" rel="stylesheet">
@@ -47,10 +47,11 @@ main{max-width:1240px;margin:auto;padding:20px 16px 40px;display:grid;grid-templ
     <button class="btn" id="rand">Sorpréndeme</button>
     <button class="btn" id="undo" aria-label="Deshacer">↶ Deshacer</button>
     <button class="btn" id="redo" aria-label="Rehacer">↷ Rehacer</button>
+    <button class="btn" id="flip" aria-pressed="false">Ver trasera</button>
     <button class="btn go" id="dl">Descargar PNG</button>
   </div>
   <canvas id="card" width="1012" height="638" aria-label="Vista previa del carnet"></canvas>
-  <p class="hint">Tamaño de tarjeta 85,6 × 54 mm a 300 ppp, listo para imprimir. Arrastra sobre la foto para encuadrarla. Los datos que salen son de ejemplo.</p>
+  <p class="hint">Tamaño de tarjeta 85,6 × 54 mm a 300 ppp, listo para imprimir. Descarga la delantera y la trasera por separado. Arrastra sobre la foto para encuadrarla. Los datos que salen son de ejemplo.</p>
 </section>
 
 <style>
@@ -221,9 +222,6 @@ function draw(c,s,withPhoto){
   for(let i=0;i<5;i++){const cx=PB.x+16+i*36,cy=506;c.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?6:14;c.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}c.closePath();if(i<(s.level||0)){c.fillStyle=acc;c.fill()}else{c.strokeStyle=T.label;c.lineWidth=2;c.stroke()}}
   // observaciones
   lab('Observaciones',PB.x,556);val(s.notes,PB.x,586,W-PB.x*2,20);
-  // marca de parodia (siempre visible)
-  c.save();c.translate(W/2+40,H/2+20);c.rotate(-.3);c.textAlign='center';c.font=`120px ${AB}`;c.fillStyle=T.dark?'rgba(255,255,255,.05)':'rgba(0,0,0,.05)';c.fillText('PARODIA',0,40);c.restore();
-  c.fillStyle=T.label;c.globalAlpha=.85;c.font=`12px ${AR}`;c.fillText('PARODIA · SIN VALOR LEGAL · NO ES UN DOCUMENTO OFICIAL · Carnetazo',PB.x,620);c.globalAlpha=1;
   // sello
   if(s.stampOn&&s.stamp){c.save();c.translate(232,408);c.rotate(-.22);c.globalAlpha=.85;if(!T.dark)c.globalCompositeOperation='multiply';c.strokeStyle=c.fillStyle=acc;
     c.lineWidth=5;c.beginPath();c.arc(0,0,66,0,7);c.stroke();c.lineWidth=2;c.beginPath();c.arc(0,0,47,0,7);c.stroke();
@@ -234,21 +232,47 @@ function draw(c,s,withPhoto){
   c.restore();
 }
 
+/* ---------- trasera ---------- */
+function wrap(c,txt,x,y,maxW,lh,maxL){const out=[];let cur='';for(const w of String(txt||'').split(/\s+/)){const t=cur?cur+' '+w:w;if(c.measureText(t).width>maxW&&cur){out.push(cur);cur=w}else cur=t}if(cur)out.push(cur);out.slice(0,maxL).forEach((l,i)=>c.fillText(i===maxL-1&&out.length>maxL?l+'…':l,x,y+i*lh))}
+function drawBack(c,s){
+  const T=THEMES[s.theme]||THEMES.detective,acc=s.accent||T.accent,big=T.big||1;
+  c.save();rr(c,0,0,W,H,34);c.clip();T.bg(c);c.textAlign='left';c.textBaseline='alphabetic';
+  c.fillStyle=T.hInk;fit(c,s.org,42,58,W-84,Math.round(26*big),z=>`${T.hw}${z}px ${T.head}`);
+  c.fillStyle=T.hInk2;fit(c,s.sub,42,92,W-84,18,z=>`${T.bw}${z}px ${T.body}`);
+  const lab=(t,x,y)=>{c.fillStyle=T.label;c.font=`${T.bw}15px ${T.body}`;c.fillText(t.toUpperCase(),x,y)};
+  lab('Aviso',42,184);c.fillStyle=T.ink;c.font=`${T.bw}22px ${T.body}`;
+  wrap(c,'Este carnet es una broma. No es un documento oficial y no tiene ningún valor legal.',42,216,620,30,2);
+  lab('Instrucciones de uso',42,300);c.fillStyle=T.ink;c.font=`${T.bw}22px ${T.body}`;
+  wrap(c,s.back,42,332,620,30,3);
+  // huella
+  c.save();c.strokeStyle=T.ink;c.globalAlpha=.55;c.lineWidth=2;for(let i=1;i<=10;i++){c.beginPath();c.ellipse(850,262,i*6.5,i*8.5,.15,0,7);c.stroke()}c.restore();
+  lab('Huella del titular',778,384);
+  // código de barras decorativo
+  const r=rng([...String(s.exp||'x')].reduce((a,ch)=>a*31+ch.charCodeAt(0),7));c.fillStyle=T.ink;let x=42;while(x<560){const w=1+Math.floor(r()*4);c.fillRect(x,452,w,72);x+=w+1+Math.floor(r()*4)}
+  c.font=`16px ${AR}`;c.fillText(s.exp||'',42,550);
+  c.fillStyle=acc;fit(c,s.rank,610,500,360,30,z=>`${T.hw}${z}px ${T.rank}`,14);
+  c.fillStyle=T.label;c.font=`13px ${AR}`;c.fillText('Hecho con Carnetazo · gorkastudios-star.github.io/carnetazo',42,612);
+  c.restore();
+}
+
 /* ---------- estado, historial, guardado ---------- */
 const KEY='carnetazo:v1';
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.theme)S=fromPreset(PRESETS[0]);
+if(!S.back)S.back='Si encuentras este carnet, devuélvelo a su dueño a cambio de una caña. Prohibido usarlo en serio.';
 let hist=[JSON.stringify(S)],hi=0,tmr;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{photo:''})))}catch(_){}}}
 function commit(){clearTimeout(tmr);const j=JSON.stringify(S);if(j===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>60)hist.shift();hi=hist.length-1;save();btns()}
 function later(){clearTimeout(tmr);tmr=setTimeout(commit,600)}
 function btns(){$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1}
 function go(d){commit();const n=hi+d;if(n<0||n>=hist.length)return;hi=n;S=JSON.parse(hist[hi]);save();sync();render();btns()}
-function render(){ctx.clearRect(0,0,W,H);draw(ctx,S,true)}
+let face='front';
+function render(){ctx.clearRect(0,0,W,H);if(!S.back)S.back=BACK_DEF;face==='back'?drawBack(ctx,S):draw(ctx,S,true)}
+const BACK_DEF='Si encuentras este carnet, devuélvelo a su dueño a cambio de una caña. Prohibido usarlo en serio.';
 
 /* ---------- interfaz ---------- */
-const FIELDS=[['name','Nombre'],['alias','Alias'],['born','Nacimiento'],['place','Expedido en'],['sign','Firma'],['rank','Título del carnet'],['org','Organismo'],['sub','Departamento'],['emblem','Emblema (un emoji)'],['specialty','Especialidad'],['exp','Nº de expediente'],['valid','Válido hasta'],['notes','Observaciones'],['stamp','Texto del sello']];
+const FIELDS=[['name','Nombre'],['alias','Alias'],['born','Nacimiento'],['place','Expedido en'],['sign','Firma'],['rank','Título del carnet'],['org','Organismo'],['sub','Departamento'],['emblem','Emblema (un emoji)'],['specialty','Especialidad'],['exp','Nº de expediente'],['valid','Válido hasta'],['notes','Observaciones'],['stamp','Texto del sello'],['back','Instrucciones (trasera)']];
 $('fields').innerHTML=FIELDS.map(([k,l])=>`<label class="fld">${l}<input type="text" id="f-${k}" maxlength="90"></label>`).join('');
 FIELDS.forEach(([k])=>{const el=$('f-'+k);el.addEventListener('input',()=>{S[k]=el.value;render();later()});el.addEventListener('change',commit)});
 $('level').addEventListener('input',e=>{S.level=+e.target.value;render();later()});
@@ -287,7 +311,8 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 // arrastrar la foto
 let drag=null;
 function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-cv.addEventListener('pointerdown',e=>{const p=pt(e);if(S.photo&&p.x>PB.x&&p.x<PB.x+PB.w&&p.y>PB.y&&p.y<PB.y+PB.h){drag={x:p.x,y:p.y,px:S.px||0,py:S.py||0};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}});
+$('flip').addEventListener('click',()=>{face=face==='front'?'back':'front';$('flip').textContent=face==='front'?'Ver trasera':'Ver delantera';$('flip').setAttribute('aria-pressed',face==='back');render()});
+cv.addEventListener('pointerdown',e=>{const p=pt(e);if(face==='front'&&S.photo&&p.x>PB.x&&p.x<PB.x+PB.w&&p.y>PB.y&&p.y<PB.y+PB.h){drag={x:p.x,y:p.y,px:S.px||0,py:S.py||0};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);S.px=drag.px+p.x-drag.x;S.py=drag.py+p.y-drag.y;render()});
 const end=()=>{if(drag){drag=null;cv.style.cursor='grab';commit()}};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
@@ -295,7 +320,7 @@ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 // descarga
 let dl=null;
 try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
-$('dl').addEventListener('click',()=>{commit();const name='carnet-'+(S.rank||'carnetazo').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.png';
+$('dl').addEventListener('click',()=>{commit();const name='carnet-'+(S.rank||'carnetazo').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+(face==='back'?'-trasera':'-delantera')+'.png';
   cv.toBlob(async b=>{if(dl){try{await dl.save({filename:name,data:b});return}catch(e){}}
     if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
     $('modalImg').src=cv.toDataURL('image/png');$('modal').hidden=false},'image/png')});
