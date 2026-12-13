@@ -37,7 +37,8 @@ main{max-width:1240px;margin:auto;padding:20px 16px 40px;display:grid;grid-templ
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);border-radius:10px;font-weight:600}
 .btn:disabled{opacity:.35;cursor:default}
-.btn.go{background:var(--pink);border-color:var(--pink);color:#fff;margin-left:auto}
+.btn.go{background:var(--pink);border-color:var(--pink);color:#fff}
+#dl{margin-left:auto}
 #card{display:block;width:100%;height:auto;border-radius:3.4%;box-shadow:0 18px 40px rgba(0,0,0,.28);touch-action:none;cursor:grab}
 .hint{font-size:14px;opacity:.75;margin:12px 0 0}
 </style>
@@ -48,10 +49,11 @@ main{max-width:1240px;margin:auto;padding:20px 16px 40px;display:grid;grid-templ
     <button class="btn" id="undo" aria-label="Deshacer">↶ Deshacer</button>
     <button class="btn" id="redo" aria-label="Rehacer">↷ Rehacer</button>
     <button class="btn" id="flip" aria-pressed="false">Ver trasera</button>
-    <button class="btn go" id="dl">Descargar PNG</button>
+    <button class="btn" id="dl">PNG</button>
+    <button class="btn go" id="pdf">PDF para imprimir</button>
   </div>
   <canvas id="card" width="1012" height="638" aria-label="Vista previa del carnet"></canvas>
-  <p class="hint">Tamaño de tarjeta 85,6 × 54 mm a 300 ppp, listo para imprimir. Descarga la delantera y la trasera por separado. Arrastra sobre la foto para encuadrarla. Los datos que salen son de ejemplo.</p>
+  <p class="hint">Tamaño de tarjeta 85,6 × 54 mm a 300 ppp, listo para imprimir. «PDF para imprimir» saca delantera y trasera a tamaño real en un A4: imprímelo al 100 %, sin ajustar a la página. Arrastra sobre la foto para encuadrarla. Los datos que salen son de ejemplo.</p>
 </section>
 
 <style>
@@ -324,6 +326,24 @@ $('dl').addEventListener('click',()=>{commit();const name='carnet-'+(S.rank||'ca
   cv.toBlob(async b=>{if(dl){try{await dl.save({filename:name,data:b});return}catch(e){}}
     if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
     $('modalImg').src=cv.toDataURL('image/png');$('modal').hidden=false},'image/png')});
+
+// PDF A4 a tamaño real (85,6 × 54 mm), delantera + trasera con marcas de corte
+function loadJsPDF(){return window.jspdf?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=ko;document.head.appendChild(s)})}
+async function saveBlob(b,name){if(dl){try{await dl.save({filename:name,data:b});return}catch(e){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+$('pdf').addEventListener('click',async()=>{commit();const btn=$('pdf'),old=btn.textContent;btn.textContent='Preparando…';btn.disabled=true;
+  try{await loadJsPDF();
+    const mk=fn=>{const c=document.createElement('canvas');c.width=W;c.height=H;fn(c.getContext('2d'));return c.toDataURL('image/png')};
+    const fr=mk(c=>draw(c,S,true)),bk=mk(c=>drawBack(c,S));
+    const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),cw=85.6,ch=54,y=30,xs=[15,15+cw+12];
+    doc.setFontSize(10);doc.text('Carnetazo · imprime al 100 % (tamaño real), sin «ajustar a la página». Recorta por las marcas.',15,18);
+    [fr,bk].forEach((img,i)=>{const x=xs[i];doc.addImage(img,'PNG',x,y,cw,ch);doc.setLineWidth(.2);
+      [[x,y],[x+cw,y],[x,y+ch],[x+cw,y+ch]].forEach(([px,py])=>{const dx=px===x?-1:1,dy=py===y?-1:1;doc.line(px+dx*1.5,py,px+dx*6,py);doc.line(px,py+dy*1.5,px,py+dy*6)});
+      doc.setFontSize(8);doc.text(i?'Trasera':'Delantera',x,y+ch+10)});
+    const name='carnet-'+(S.rank||'carnetazo').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.pdf';
+    await saveBlob(doc.output('blob'),name)}
+  catch(e){btn.textContent='No se pudo crear el PDF';setTimeout(()=>{btn.textContent=old},2500);btn.disabled=false;return}
+  btn.textContent=old;btn.disabled=false});
 $('modalClose').addEventListener('click',()=>{$('modal').hidden=true});
 
 sync();btns();render();thumbs();
