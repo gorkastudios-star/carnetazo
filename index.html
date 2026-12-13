@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carnetazo</title>
+<meta name="claude:search" content="Editor de carnets de broma en formato tarjeta horizontal tamaño DNI, para regalar. Eliges una plantilla con humor (inspector, licencia de siesta, cuñado certificado, agente secreto de croquetas, pase VIP), subes una foto, cambias los textos, el estilo y el sello, y descargas el carnet en PNG para imprimir. Parecido a un Canva pequeño para carnets falsos de parodia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&family=Bebas+Neue&family=Caveat:wght@600&family=Cinzel:wght@600;800&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#141414,#f3f3f3);--soft:light-dark(#f2f2ee,#222);--line:light-dark(#dcdcd4,#3a3a3a);--yel:#ffd400;--pink:#ff2e6e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--yel);color:#141414;padding:14px 20px}
+header div{max-width:1240px;margin:auto;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font:36px/1.05 'Archivo Black',sans-serif;margin:0}
+header p{margin:0;font-weight:600}
+</style>
+<header><div><h1>Carnetazo</h1><p>Carnets de broma para regalar</p></div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:sticky;top:12px}
+@media(max-width:900px){.stage{position:static}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);border-radius:10px;font-weight:600}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.go{background:var(--pink);border-color:var(--pink);color:#fff;margin-left:auto}
+#card{display:block;width:100%;height:auto;border-radius:3.4%;box-shadow:0 18px 40px rgba(0,0,0,.28);touch-action:none;cursor:grab}
+.hint{font-size:14px;opacity:.75;margin:12px 0 0}
+</style>
+<main>
+<section class="stage">
+  <div class="bar">
+    <button class="btn" id="rand">Sorpréndeme</button>
+    <button class="btn" id="undo" aria-label="Deshacer">↶ Deshacer</button>
+    <button class="btn" id="redo" aria-label="Rehacer">↷ Rehacer</button>
+    <button class="btn go" id="dl">Descargar PNG</button>
+  </div>
+  <canvas id="card" width="1012" height="638" aria-label="Vista previa del carnet"></canvas>
+  <p class="hint">Tamaño de tarjeta 85,6 × 54 mm a 300 ppp, listo para imprimir. Arrastra sobre la foto para encuadrarla. Los datos que salen son de ejemplo.</p>
+</section>
+
+<style>
+.panel{border:2px solid var(--ink);border-radius:14px;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:2px solid var(--ink)}
+.tabs button{min-height:48px;border:0;background:var(--soft);font-weight:800;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.tab{padding:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pre{border:2px solid var(--line);background:var(--bg);border-radius:10px;padding:6px;text-align:left;font-size:14px;font-weight:600}
+.pre canvas{width:100%;height:auto;display:block;border-radius:6px;margin-bottom:6px}
+.pre[aria-pressed=true]{border-color:var(--pink)}
+.fld{display:block;margin-bottom:12px;font-size:14px;font-weight:600}
+.fld input[type=text]{display:block;width:100%;margin-top:4px;min-height:44px;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg)}
+.fld input[type=range]{display:block;width:100%;margin-top:6px;accent-color:var(--pink);min-height:32px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:22px;background:var(--bg);font-weight:600}
+.chip[aria-pressed=true]{border-color:var(--pink);background:var(--pink);color:#fff}
+.file{display:flex;align-items:center;justify-content:center;min-height:56px;border:2px dashed var(--ink);border-radius:10px;font-weight:800;margin-bottom:14px;cursor:pointer}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-weight:600;font-size:14px}
+.row input[type=color]{width:56px;height:44px;border:2px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
+h3{font-size:15px;margin:4px 0 10px}
+</style>
+<section class="panel">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="plantillas" aria-selected="true">Plantillas</button>
+    <button role="tab" data-t="textos" aria-selected="false">Textos</button>
+    <button role="tab" data-t="foto" aria-selected="false">Foto</button>
+    <button role="tab" data-t="estilo" aria-selected="false">Estilo</button>
+  </div>
+  <div class="tab" id="t-plantillas"><div class="grid" id="presets"></div></div>
+  <div class="tab" id="t-textos" hidden>
+    <div id="fields"></div>
+    <label class="fld">Nivel (estrellas) <input type="range" id="level" min="0" max="5" step="1"></label>
+  </div>
+  <div class="tab" id="t-foto" hidden>
+    <label class="file">Subir foto<input type="file" id="file" accept="image/*"></label>
+    <label class="fld">Zoom <input type="range" id="zoom" min="1" max="3" step="0.01"></label>
+    <h3>Filtro</h3>
+    <div class="chips" id="filters"></div>
+    <button class="btn" id="nophoto">Quitar foto</button>
+  </div>
+  <div class="tab" id="t-estilo" hidden>
+    <h3>Estilo de tarjeta</h3>
+    <div class="chips" id="themes"></div>
+    <div class="row"><label for="acc">Color del sello y título</label><input type="color" id="acc"><button class="btn" id="accReset">Color del estilo</button></div>
+    <div class="row"><input type="checkbox" id="stampOn"><label for="stampOn">Mostrar sello</label></div>
+  </div>
+</section>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#modal[hidden]{display:none}
+#modal div{background:var(--bg);border-radius:14px;padding:16px;max-width:720px;width:100%}
+#modal img{width:100%;height:auto;display:block;border-radius:10px;margin:10px 0}
+#modal p{margin:0}
+</style>
+<div id="modal" hidden><div><p><b>Tu carnet está listo.</b> Mantén pulsada la imagen (móvil) o haz clic derecho y «Guardar imagen» (ordenador).</p><img id="modalImg" alt="Carnet generado"><button class="btn" id="modalClose">Cerrar</button></div></div>
+
+<script>
+{
+const W=1012,H=638;
+const $=id=>document.getElementById(id);
+const cv=$('card'),ctx=cv.getContext('2d');
+
+/* ---------- utilidades de dibujo ---------- */
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function speckle(c,col,n){const r=rng(7);c.fillStyle=col;for(let i=0;i<n;i++)c.fillRect(r()*W,r()*H,1+r()*2,1+r()*2)}
+function fit(c,txt,x,y,maxW,size,font,min=12){let s=size;c.font=font(s);while(c.measureText(txt).width>maxW&&s>min){s--;c.font=font(s)}let t=txt;if(c.measureText(t).width>maxW){while(t.length&&c.measureText(t+'…').width>maxW)t=t.slice(0,-1);t+='…'}c.fillText(t,x,y)}
+function guilloche(c,col){c.strokeStyle=col;c.lineWidth=1.2;for(let k=0;k<16;k++){c.beginPath();for(let x=0;x<=W;x+=6){const y=130+k*32+12*Math.sin(x/38+k*.7)+6*Math.sin(x/11+k);x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}}
+function holo(c,x,y,r){let g;try{g=c.createConicGradient(0,x,y);['#ff6b6b','#ffd93d','#6bff95','#6bd5ff','#c86bff','#ff6b6b'].forEach((col,i,a)=>g.addColorStop(i/(a.length-1),col))}catch(e){g=c.createLinearGradient(x-r,y,x+r,y);g.addColorStop(0,'#ff6b6b');g.addColorStop(.5,'#6bd5ff');g.addColorStop(1,'#c86bff')}c.save();c.globalAlpha=.45;c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,7);c.fill();c.globalAlpha=.6;c.strokeStyle='#fff';c.lineWidth=2;for(let i=1;i<4;i++){c.beginPath();c.arc(x,y,r*i/4,0,7);c.stroke()}c.restore()}
+
+/* ---------- estilos de tarjeta ---------- */
+const AR="Archivo,sans-serif",AB="'Archivo Black',sans-serif",SE="'Special Elite',monospace",BB="'Bebas Neue',sans-serif",CZ="Cinzel,serif";
+const THEMES={
+ detective:{name:'Detective',head:SE,hw:'',body:SE,bw:'',rank:SE,ink:'#2a2118',label:'#6b5a44',hInk:'#2a2118',hInk2:'#6b5a44',accent:'#9b1c1c',photoBg:'#d7c59c',emBg:'#2a2118',dark:false,
+  bg(c){const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#f6ebce');g.addColorStop(1,'#dfc99a');c.fillStyle=g;c.fillRect(0,0,W,H);speckle(c,'rgba(90,60,20,.12)',900);c.strokeStyle='rgba(120,80,30,.16)';c.lineWidth=9;c.beginPath();c.arc(905,520,62,.3,5.9);c.stroke();c.strokeStyle='#5a4630';c.lineWidth=3;c.beginPath();c.moveTo(30,118);c.lineTo(W-30,118);c.stroke();c.lineWidth=1;c.beginPath();c.moveTo(30,125);c.lineTo(W-30,125);c.stroke();c.lineWidth=4;rr(c,12,12,W-24,H-24,24);c.stroke()}},
+ oficial:{name:'Oficial',head:AB,hw:'',body:AR,bw:'600 ',rank:AB,ink:'#13242e',label:'#3f6576',hInk:'#ffffff',hInk2:'#cfe8f1',accent:'#c8102e',photoBg:'#bcd6e0',emBg:'#ffffff',dark:false,holo:true,
+  bg(c){const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#e6f3ef');g.addColorStop(1,'#cde0f0');c.fillStyle=g;c.fillRect(0,0,W,H);guilloche(c,'rgba(31,111,139,.14)');c.fillStyle='#1f6f8b';c.fillRect(0,0,W,116);c.fillStyle='#c8102e';c.fillRect(0,116,W,6)}},
+ fiesta:{name:'Fiesta',head:BB,hw:'',body:AR,bw:'600 ',rank:BB,ink:'#1a0f2e',label:'#6a3f7a',hInk:'#ffffff',hInk2:'#ffe3f0',accent:'#ff2e88',photoBg:'#ffd0e4',emBg:'#ffe14d',dark:false,big:1.25,
+  bg(c){c.fillStyle='#ffe14d';c.fillRect(0,0,W,H);const r=rng(3),cols=['#ff2e88','#2e9bff','#22c55e','#8b5cf6','#ff7a00'];for(let i=0;i<110;i++){c.save();c.translate(r()*W,130+r()*(H-130));c.rotate(r()*6);c.fillStyle=cols[i%5];c.globalAlpha=.35;c.fillRect(-7,-3,14,6);c.restore()}c.fillStyle='#ff2e88';c.fillRect(0,0,W,116)}},
+ retro:{name:'Retro 80',head:BB,hw:'',body:AR,bw:'600 ',rank:BB,ink:'#3b2412',label:'#8a5a32',hInk:'#f7e9d0',hInk2:'#f2c98a',accent:'#c4441a',photoBg:'#ecd6b0',emBg:'#f2b632',dark:false,big:1.25,
+  bg(c){c.fillStyle='#f7e9d0';c.fillRect(0,0,W,H);speckle(c,'rgba(120,70,20,.08)',600);c.fillStyle='#8a4b1f';c.fillRect(0,0,W,108);c.fillStyle='#e8711a';c.fillRect(0,108,W,9);c.fillStyle='#f2b632';c.fillRect(0,117,W,9)}},
+ secreto:{name:'Secreto',head:AB,hw:'',body:SE,bw:'',rank:AB,ink:'#f1ecd6',label:'#c9c39a',hInk:'#f1ecd6',hInk2:'#c9c39a',accent:'#e3342f',photoBg:'#3a421b',emBg:'#e3c400',dark:true,
+  bg(c){const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#5a662a');g.addColorStop(1,'#2b3112');c.fillStyle=g;c.fillRect(0,0,W,H);speckle(c,'rgba(0,0,0,.2)',800);c.fillStyle='#111';c.fillRect(0,0,W,110);c.save();c.beginPath();c.rect(0,110,W,16);c.clip();c.fillStyle='#e3c400';c.fillRect(0,110,W,16);c.fillStyle='#111';for(let x=-20;x<W+20;x+=32){c.beginPath();c.moveTo(x,110);c.lineTo(x+16,110);c.lineTo(x,126);c.lineTo(x-16,126);c.fill()}c.restore()}},
+ vip:{name:'VIP',head:CZ,hw:'800 ',body:AR,bw:'600 ',rank:CZ,ink:'#f6e7b9',label:'#b8964a',hInk:'#e6c66a',hInk2:'#b8964a',accent:'#e6c66a',photoBg:'#1d1a14',emBg:'#e6c66a',dark:true,holo:true,
+  bg(c){const g=c.createRadialGradient(W*.3,H*.2,40,W/2,H/2,W*.7);g.addColorStop(0,'#2b241a');g.addColorStop(1,'#090909');c.fillStyle=g;c.fillRect(0,0,W,H);c.strokeStyle='#c9a24a';c.lineWidth=3;rr(c,14,14,W-28,H-28,24);c.stroke();c.lineWidth=1;rr(c,23,23,W-46,H-46,18);c.stroke();c.beginPath();c.moveTo(40,118);c.lineTo(W-40,118);c.stroke()}}
+};
+
+/* ---------- plantillas ---------- */
+const PRESETS=[
+ {id:'tetitas',name:'Inspector de tetitas',theme:'detective',org:'Oficina Imaginaria de Inspección Tetística',sub:'División de Casos Delicados',emblem:'🔍',rank:'Inspector de tetitas',specialty:'Vigilancia a distancia prudente',notes:'Mirada de lupa. Jamás ha cerrado un caso.',stamp:'CASO ABIERTO',pre:'TT',valid:'Hasta que se resuelva el caso',level:5},
+ {id:'siesta',name:'Licencia de siesta',theme:'oficial',org:'Ministerio del Sofá y la Manta',sub:'Dirección General de Siestas',emblem:'😴',rank:'Licencia de siesta clase A',specialty:'Siesta de pijama y orinal',notes:'Autorizado a roncar en comidas familiares.',stamp:'APTO PARA DORMIR',pre:'ZZZ',valid:'Todos los días de 15:00 a 18:00',level:4},
+ {id:'cunado',name:'Cuñado certificado',theme:'retro',org:'Colegio Oficial de Cuñados',sub:'Sección Barra de Bar',emblem:'🍺',rank:'Cuñado certificado',specialty:'Opinar de todo sin saber de nada',notes:'Te arregla el coche, la economía y la vida.',stamp:'LO SABE TODO',pre:'CU',valid:'Mientras haya cenas de Navidad',level:5},
+ {id:'croqueta',name:'Agente de croquetas',theme:'secreto',org:'Agencia Clandestina de Croquetas',sub:'Unidad Táctica de Bechamel',emblem:'🕵️',rank:'Agente 00-Croqueta',specialty:'Infiltración en bodas y bautizos',notes:'Nunca deja la última. Ni la penúltima.',stamp:'TOP SECRET',pre:'00',valid:'Clasificado',level:4},
+ {id:'fiesta',name:'Pase VIP de fiesta',theme:'fiesta',org:'Federación de Fiesteros Incansables',sub:'Pase de temporada',emblem:'🎉',rank:'Alma de la fiesta',specialty:'Cerrar el bar y abrir el after',notes:'Prohibido decir «la última y nos vamos».',stamp:'ACCESO TOTAL',pre:'VIP',valid:'Hasta que salga el sol',level:5},
+ {id:'brasa',name:'Rey de la barbacoa',theme:'retro',org:'Real Academia de la Brasa',sub:'Cátedra de Chuletón',emblem:'🔥',rank:'Maestro parrillero',specialty:'Punto exacto del chuletón',notes:'Nadie más toca las pinzas.',stamp:'CERTIFICADO',pre:'BBQ',valid:'Temporada de verano y domingos',level:5},
+ {id:'amigo',name:'Mejor amigo',theme:'vip',org:'Orden Suprema de la Amistad',sub:'Grado de Leyenda',emblem:'👑',rank:'Mejor amigo nivel leyenda',specialty:'Aguantarte desde hace años',notes:'Válido para favores, mudanzas y audios de 7 minutos.',stamp:'ÉLITE',pre:'BFF',valid:'Para siempre (sin devolución)',level:5},
+ {id:'canas',name:'Catador de cañas',theme:'detective',org:'Cofradía del Catador Espumoso',sub:'Laboratorio de Barra',emblem:'🍻',rank:'Catador oficial de cañas',specialty:'Análisis de espuma y temperatura',notes:'Distingue una caña de un tercio con los ojos cerrados.',stamp:'APROBADO',pre:'CÑ',valid:'Mientras quede barril',level:4},
+ {id:'carrito',name:'Permiso de carrito',theme:'oficial',org:'Dirección General de Tráfico de Súper',sub:'Pasillos y Cajas',emblem:'🛒',rank:'Permiso de carrito clase B',specialty:'Aparcar en el pasillo de congelados',notes:'Restricción: no circular con la rueda loca.',stamp:'PUNTOS: 0',pre:'SB',valid:'Hasta el próximo choque en la frutería',level:2},
+ {id:'chapa',name:'Experto en chapa',theme:'secreto',org:'Instituto Nacional de la Chapa',sub:'Departamento de Monólogos',emblem:'🗣️',rank:'Chapista de élite',specialty:'Audios de más de cinco minutos',notes:'Peligro: puede hablar dos horas de cualquier tema.',stamp:'NIVEL MÁXIMO',pre:'BLA',valid:'Indefinido, por desgracia',level:5}
+];
+const XRANKS=['Experto en tortilla con cebolla','Detector oficial de spoilers','Campeón de llegar tarde','Inspector de abrazos','Guardián del mando de la tele','Sommelier de Cola Cao','Comandante del grupo de WhatsApp','Agente del bocata de calamares','Doctor en excusas'];
+const XNOTES=['Se ríe de sus chistes antes de terminarlos.','Visto comiendo jamón a escondidas.','Responde audios con audios más largos.','Nunca ha devuelto un táper.','Capaz de dormirse en cualquier superficie.','Peligro: canta en el coche.','Aparca a la primera solo los domingos.'];
+const XSTAMPS=['APROBADO','CON MATRÍCULA','NIVEL DIOS','SIN REMEDIO','CERTIFICADO','APTO'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const expNo=p=>p+'-'+String(Math.floor(1000+Math.random()*9000));
+
+const PERSONAL={name:'Alex Martín Ruiz',alias:'El Ojo',born:'15/04/1993',place:'Bilbao',sign:'Alex M.'};
+function fromPreset(p,keep){const s=Object.assign({},PERSONAL,keep||{});return Object.assign(s,{preset:p.id,theme:p.theme,org:p.org,sub:p.sub,emblem:p.emblem,rank:p.rank,specialty:p.specialty,notes:p.notes,stamp:p.stamp,valid:p.valid,level:p.level,exp:expNo(p.pre),accent:'',stampOn:true,photo:keep&&keep.photo||'',zoom:keep&&keep.zoom||1,px:keep&&keep.px||0,py:keep&&keep.py||0,filter:keep&&keep.filter||'normal'})}
+
+/* ---------- foto ---------- */
+const FILTERS=[['normal','Normal'],['bn','B/N'],['sepia','Sepia'],['contraste','Contraste'],['comic','Cómic']];
+let imgSrc='',imgEl=null,procKey='',procCv=null;
+function getPhoto(s){
+  if(!s.photo)return null;
+  if(s.photo!==imgSrc){imgSrc=s.photo;imgEl=null;procKey='';const im=new Image();im.onload=()=>{if(imgSrc===s.photo){imgEl=im;render()}};im.src=s.photo;return null}
+  if(!imgEl)return null;
+  const key=s.photo.length+s.filter+s.photo.slice(-40);
+  if(key!==procKey){procKey=key;procCv=document.createElement('canvas');procCv.width=imgEl.naturalWidth;procCv.height=imgEl.naturalHeight;const c=procCv.getContext('2d');c.drawImage(imgEl,0,0);
+    if(s.filter!=='normal'){const d=c.getImageData(0,0,procCv.width,procCv.height),p=d.data;for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2],l=.3*r+.59*g+.11*b;
+      if(s.filter==='bn'){p[i]=p[i+1]=p[i+2]=l}
+      else if(s.filter==='sepia'){p[i]=Math.min(255,l*1.07+30);p[i+1]=Math.min(255,l*.95+12);p[i+2]=l*.78}
+      else if(s.filter==='contraste'){const v=Math.max(0,Math.min(255,(l-128)*1.8+128));p[i]=p[i+1]=p[i+2]=v}
+      else if(s.filter==='comic'){p[i]=Math.round(r/64)*64;p[i+1]=Math.round(g/64)*64;p[i+2]=Math.round(b/64)*64}}
+      c.putImageData(d,0,0)}}
+  return procCv;
+}
+const PB={x:42,y:140,w:250,h:318};
+
+/* ---------- dibujo del carnet ---------- */
+function draw(c,s,withPhoto){
+  const T=THEMES[s.theme]||THEMES.detective,acc=s.accent||T.accent,big=T.big||1;
+  c.save();rr(c,0,0,W,H,34);c.clip();
+  T.bg(c);
+  c.textBaseline='alphabetic';c.textAlign='left';
+  // cabecera
+  c.fillStyle=T.emBg;c.beginPath();c.arc(72,60,40,0,7);c.fill();
+  c.textAlign='center';c.textBaseline='middle';c.font='44px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';c.fillStyle=T.ink;c.fillText(s.emblem||'',72,63);
+  c.textAlign='left';c.textBaseline='alphabetic';
+  const hw=T.holo?W-128-110:W-128-40;
+  c.fillStyle=T.hInk;fit(c,s.org,128,58,hw,Math.round(30*big),z=>`${T.hw}${z}px ${T.head}`);
+  c.fillStyle=T.hInk2;fit(c,s.sub,128,92,hw,18,z=>`${T.bw}${z}px ${T.body}`);
+  if(T.holo)holo(c,W-64,58,38);
+  // foto
+  c.save();rr(c,PB.x,PB.y,PB.w,PB.h,14);c.clip();c.fillStyle=T.photoBg;c.fillRect(PB.x,PB.y,PB.w,PB.h);
+  const im=withPhoto?getPhoto(s):null;
+  if(im){const sc=Math.max(PB.w/im.width,PB.h/im.height)*(s.zoom||1),dw=im.width*sc,dh=im.height*sc;c.drawImage(im,PB.x+(PB.w-dw)/2+(s.px||0),PB.y+(PB.h-dh)/2+(s.py||0),dw,dh)}
+  else{c.fillStyle=T.label;c.globalAlpha=.35;c.beginPath();c.arc(PB.x+PB.w/2,PB.y+128,58,0,7);c.fill();c.beginPath();c.ellipse(PB.x+PB.w/2,PB.y+PB.h+40,112,125,0,0,7);c.fill();c.globalAlpha=1}
+  c.restore();c.strokeStyle=T.ink;c.globalAlpha=.7;c.lineWidth=3;rr(c,PB.x,PB.y,PB.w,PB.h,14);c.stroke();c.globalAlpha=1;
+  // título y campos
+  const X=322,CW=650,C2=652;
+  c.fillStyle=acc;fit(c,s.rank,X,192,CW,Math.round(44*big),z=>`${T.hw}${z}px ${T.rank}`,18);
+  const lab=(t,x,y)=>{c.fillStyle=T.label;c.font=`${T.bw}15px ${T.body}`;c.fillText(t.toUpperCase(),x,y)};
+  const val=(t,x,y,w,z=24)=>{c.fillStyle=T.ink;fit(c,t||'',x,y,w,z,q=>`${T.bw}${q}px ${T.body}`)};
+  lab('Nombre',X,232);val(s.name,X,262,CW,26);
+  lab('Alias',X,296);val(s.alias,X,326,310);lab('Nacimiento',C2,296);val(s.born,C2,326,320);
+  lab('Expedido en',X,360);val(s.place,X,390,310);lab('Nº expediente',C2,360);val(s.exp,C2,390,320);
+  lab('Especialidad',X,424);val(s.specialty,X,454,CW);
+  lab('Válido hasta',X,488);val(s.valid,X,518,310,20);
+  lab('Firma',C2,488);c.fillStyle=T.ink;fit(c,s.sign||'',C2,526,320,40,q=>`600 ${q}px Caveat,cursive`);
+  // nivel
+  lab('Nivel',PB.x,486);
+  for(let i=0;i<5;i++){const cx=PB.x+16+i*36,cy=506;c.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?6:14;c.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a))}c.closePath();if(i<(s.level||0)){c.fillStyle=acc;c.fill()}else{c.strokeStyle=T.label;c.lineWidth=2;c.stroke()}}
+  // observaciones
+  lab('Observaciones',PB.x,556);val(s.notes,PB.x,586,W-PB.x*2,20);
+  // marca de parodia (siempre visible)
+  c.save();c.translate(W/2+40,H/2+20);c.rotate(-.3);c.textAlign='center';c.font=`120px ${AB}`;c.fillStyle=T.dark?'rgba(255,255,255,.05)':'rgba(0,0,0,.05)';c.fillText('PARODIA',0,40);c.restore();
+  c.fillStyle=T.label;c.globalAlpha=.85;c.font=`12px ${AR}`;c.fillText('PARODIA · SIN VALOR LEGAL · NO ES UN DOCUMENTO OFICIAL · Carnetazo',PB.x,620);c.globalAlpha=1;
+  // sello
+  if(s.stampOn&&s.stamp){c.save();c.translate(232,408);c.rotate(-.22);c.globalAlpha=.85;if(!T.dark)c.globalCompositeOperation='multiply';c.strokeStyle=c.fillStyle=acc;
+    c.lineWidth=5;c.beginPath();c.arc(0,0,66,0,7);c.stroke();c.lineWidth=2;c.beginPath();c.arc(0,0,47,0,7);c.stroke();
+    c.font=`12px ${AB}`;const ring='★ OFICIAL ★ OFICIAL ★ OFICIAL ★';let tot=0;for(const ch of ring)tot+=c.measureText(ch).width;let a=-Math.PI/2-tot/53/2;c.textAlign='center';
+    for(const ch of ring){const w=c.measureText(ch).width;a+=w/53/2;c.save();c.rotate(a+Math.PI/2);c.fillText(ch,0,-51);c.restore();a+=w/53/2}
+    let z=18,lines;do{c.font=`${z}px ${AB}`;lines=[];let cur='';for(const w of s.stamp.split(/\s+/)){const t=cur?cur+' '+w:w;if(c.measureText(t).width>82&&cur){lines.push(cur);cur=w}else cur=t}lines.push(cur);z--}while((lines.length>3||lines.some(l=>c.measureText(l).width>86))&&z>9);
+    c.textBaseline='middle';const lh=z+3;lines.forEach((l,i)=>c.fillText(l,0,(i-(lines.length-1)/2)*lh));c.restore()}
+  c.restore();
+}
+
+/* ---------- estado, historial, guardado ---------- */
+const KEY='carnetazo:v1';
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.theme)S=fromPreset(PRESETS[0]);
+let hist=[JSON.stringify(S)],hi=0,tmr;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{photo:''})))}catch(_){}}}
+function commit(){clearTimeout(tmr);const j=JSON.stringify(S);if(j===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>60)hist.shift();hi=hist.length-1;save();btns()}
+function later(){clearTimeout(tmr);tmr=setTimeout(commit,600)}
+function btns(){$('undo').disabled=hi<=0;$('redo').disabled=hi>=hist.length-1}
+function go(d){commit();const n=hi+d;if(n<0||n>=hist.length)return;hi=n;S=JSON.parse(hist[hi]);save();sync();render();btns()}
+function render(){ctx.clearRect(0,0,W,H);draw(ctx,S,true)}
+
+/* ---------- interfaz ---------- */
+const FIELDS=[['name','Nombre'],['alias','Alias'],['born','Nacimiento'],['place','Expedido en'],['sign','Firma'],['rank','Título del carnet'],['org','Organismo'],['sub','Departamento'],['emblem','Emblema (un emoji)'],['specialty','Especialidad'],['exp','Nº de expediente'],['valid','Válido hasta'],['notes','Observaciones'],['stamp','Texto del sello']];
+$('fields').innerHTML=FIELDS.map(([k,l])=>`<label class="fld">${l}<input type="text" id="f-${k}" maxlength="90"></label>`).join('');
+FIELDS.forEach(([k])=>{const el=$('f-'+k);el.addEventListener('input',()=>{S[k]=el.value;render();later()});el.addEventListener('change',commit)});
+$('level').addEventListener('input',e=>{S.level=+e.target.value;render();later()});
+$('zoom').addEventListener('input',e=>{S.zoom=+e.target.value;render();later()});
+
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button class="pre" data-i="${i}" aria-pressed="false"><canvas width="253" height="160"></canvas>${p.name}</button>`).join('');
+function thumbs(){document.querySelectorAll('.pre').forEach(b=>{const c=b.querySelector('canvas').getContext('2d');c.setTransform(.25,0,0,.25,0,0);c.clearRect(0,0,W,H);draw(c,Object.assign(fromPreset(PRESETS[b.dataset.i]),{exp:PRESETS[b.dataset.i].pre+'-0000'}),false)})}
+$('presets').addEventListener('click',e=>{const b=e.target.closest('.pre');if(!b)return;const p=PRESETS[b.dataset.i];const keep={};['name','alias','born','place','sign','photo','zoom','px','py','filter'].forEach(k=>keep[k]=S[k]);S=fromPreset(p,keep);commit();sync();render()});
+
+$('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="chip" data-k="${k}">${t.name}</button>`).join('');
+$('themes').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.theme=b.dataset.k;commit();sync();render()});
+$('filters').innerHTML=FILTERS.map(([k,l])=>`<button class="chip" data-k="${k}">${l}</button>`).join('');
+$('filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;S.filter=b.dataset.k;commit();sync();render()});
+$('acc').addEventListener('input',e=>{S.accent=e.target.value;render();later()});
+$('accReset').addEventListener('click',()=>{S.accent='';commit();sync();render()});
+$('stampOn').addEventListener('change',e=>{S.stampOn=e.target.checked;commit();render()});
+$('nophoto').addEventListener('click',()=>{S.photo='';S.px=S.py=0;S.zoom=1;commit();sync();render()});
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);im.onload=()=>{const m=900,sc=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);S.photo=c.toDataURL('image/jpeg',.88);S.px=S.py=0;S.zoom=1;commit();sync();render()};im.src=u;e.target.value=''});
+
+function sync(){
+  FIELDS.forEach(([k])=>{const el=$('f-'+k);if(document.activeElement!==el)el.value=S[k]||''});
+  $('level').value=S.level||0;$('zoom').value=S.zoom||1;$('stampOn').checked=!!S.stampOn;
+  $('acc').value=S.accent||(THEMES[S.theme]||THEMES.detective).accent;
+  document.querySelectorAll('#themes .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.theme));
+  document.querySelectorAll('#filters .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.filter));
+  document.querySelectorAll('.pre').forEach(b=>b.setAttribute('aria-pressed',PRESETS[b.dataset.i].id===S.preset));
+}
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['plantillas','textos','foto','estilo'].forEach(t=>$('t-'+t).hidden=t!==b.dataset.t)});
+
+$('rand').addEventListener('click',()=>{const p=pick(PRESETS);S.theme=pick(Object.keys(THEMES));S.rank=pick(XRANKS.concat(PRESETS.map(x=>x.rank)));S.notes=pick(XNOTES.concat(PRESETS.map(x=>x.notes)));S.stamp=pick(XSTAMPS.concat(PRESETS.map(x=>x.stamp)));S.org=p.org;S.sub=p.sub;S.emblem=p.emblem;S.level=1+Math.floor(Math.random()*5);S.accent='';S.preset='';commit();sync();render()});
+$('undo').addEventListener('click',()=>go(-1));
+$('redo').addEventListener('click',()=>go(1));
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT/.test(document.activeElement.tagName)){e.preventDefault();go(e.shiftKey?1:-1)}});
+
+// arrastrar la foto
+let drag=null;
+function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+cv.addEventListener('pointerdown',e=>{const p=pt(e);if(S.photo&&p.x>PB.x&&p.x<PB.x+PB.w&&p.y>PB.y&&p.y<PB.y+PB.h){drag={x:p.x,y:p.y,px:S.px||0,py:S.py||0};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'}});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const p=pt(e);S.px=drag.px+p.x-drag.x;S.py=drag.py+p.y-drag.y;render()});
+const end=()=>{if(drag){drag=null;cv.style.cursor='grab';commit()}};
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+// descarga
+let dl=null;
+try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+$('dl').addEventListener('click',()=>{commit();const name='carnet-'+(S.rank||'carnetazo').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.png';
+  cv.toBlob(async b=>{if(dl){try{await dl.save({filename:name,data:b});return}catch(e){}}
+    if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return}
+    $('modalImg').src=cv.toDataURL('image/png');$('modal').hidden=false},'image/png')});
+$('modalClose').addEventListener('click',()=>{$('modal').hidden=true});
+
+sync();btns();render();thumbs();
+const fams=['Archivo','Archivo Black','Bebas Neue','Caveat','Cinzel','Special Elite'];
+Promise.all(fams.map(f=>document.fonts.load(`24px "${f}"`).catch(()=>{}))).then(()=>{render();thumbs()});
+document.fonts&&document.fonts.ready.then(()=>{render();thumbs()});
+}
+</script>
+</body>
+</html>
