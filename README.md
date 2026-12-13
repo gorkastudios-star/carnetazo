@@ -2,7 +2,9 @@
 
 Editor de carnets de broma para regalar, en tamaño tarjeta (85,6 × 54 mm).
 
-- 10 plantillas con humor y 6 estilos de tarjeta
+- 21 plantillas con humor y 21 estilos de tarjeta (detective, oficial, licencia 90, vintage, arcoíris, pase de empresa, hospital, militar, holo, pirata, neón, kawaii, pixel…)
+- Horizontal o vertical en cualquier estilo, agujero para pinza opcional
+- Barra de desgaste (arañazos, dobleces, manchas)
 - Foto con zoom, encuadre arrastrando y filtros
 - Textos, nivel, color y sello editables
 - Deshacer/rehacer, guardado automático y descarga PNG a 300 ppp
